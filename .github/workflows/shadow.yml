@@ -1,0 +1,30 @@
+name: shadow
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PUBLISH_MODE: dry
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version-file: .nvmrc }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run private
+        env:
+          WINPLAYBOX_PRIVATE_TOKEN: ${{ secrets.WINPLAYBOX_PRIVATE_TOKEN }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng libsndfile1
+      - run: python -m pip install kokoro-onnx==0.4.9 soundfile==0.13.1 edge-tts==7.4.2
+      - run: npm run post -- --n 1
+      - name: Dry render result
+        run: |
+          printf '### Bachke Dikhao dry fixture\n\n```json\n' >> "$GITHUB_STEP_SUMMARY"
+          cat output/bachke-dikhao/post-001/manifest.json >> "$GITHUB_STEP_SUMMARY"
+          printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
